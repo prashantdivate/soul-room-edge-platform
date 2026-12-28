@@ -5,9 +5,16 @@ Monitor Linux gateways, inspect software inventory and roll out over-the-air
 The Linux agent supports Ubuntu, Debian and Yocto-based devices on x86-64,
 ARM64 and ARMv7.
 
-[Try the local lab](#quick-start) · [Connect a board](#connect-your-first-device) · [Yocto integration](./agent/docs/YOCTO_INTEGRATION.md) · [Documentation](./docs/README.md)
+[**Try the interactive demo**](https://prashantdivate.github.io/soul-room-edge-platform/) · [Try the local lab](#quick-start) · [Connect a board](#connect-your-first-device) · [Yocto integration](./agent/docs/YOCTO_INTEGRATION.md) · [Documentation](./docs/README.md)
 
 ![Soul Room device health showing CPU, memory and disk telemetry from the Linux lab agent](./docs/assets/lab-health.png)
+
+## Explore in a browser
+
+Diagnose a busy collector, reconnect an offline gateway and preview a one-device
+OTA rollout in the [interactive demo](https://prashantdivate.github.io/soul-room-edge-platform/).
+All six devices and their measurements are simulated in your tab. No sign-in
+or Docker required. You can also open `demo/index.html` directly after cloning.
 
 ## Quick Start
 
@@ -54,10 +61,10 @@ docker compose -p soul-room-quickstart -f cloud-infra/compose.yaml -f cloud-infr
 
 ## Connect Your First Device
 
-Use the full stack for a physical board. The lab and the full stack have separate
+Choose Lite or the full stack for a physical board. Each mode has separate
 accounts, devices and storage. Run the following steps on your workstation.
 
-### Configure the full stack
+### Configure your workstation
 
 Copy the template once on a fresh checkout. If you already have a configuration, edit it in place.
 
@@ -87,6 +94,16 @@ For a physical device, also set `SOULROOM_DEVICE_PUBLIC_HOST` to the DNS name
 or LAN address that the device can reach. See
 [physical-device networking](./cloud-infra/docs/RUNNING_LOCALLY.md#connect-a-physical-device).
 
+### Lite for physical devices
+
+After setting the owner email, a unique password and a reachable gateway hostname
+in `cloud-infra/.env`, run `sh platform.sh lite` or `.\platform.cmd lite` in PowerShell.
+Use Compose 2.24.4 or newer. Lite runs the console and platform without the
+bundled ShellHub stack. It binds the console to loopback and publishes TCP 8443
+for devices. Restrict gateway access to trusted networks. Use `lite-stop` with
+the same launcher to stop it. Keep the configuration for restarts. The lab,
+Lite and full stack have separate storage and share port 3080, so run one at a time.
+
 ### Start from the checked-out source
 
 Run `sh platform.sh build` on Linux, macOS or WSL, or `.\platform.cmd build` in
@@ -105,6 +122,27 @@ build instructions. Generate the one-time token when the board is ready.
 
 The screenshot shows the local lab warning. A physical board must use the
 workstation's reachable address instead of localhost.
+
+### Portable agent bundle
+
+For mixed hardware, run this once at the repository root on your workstation.
+
+```sh
+docker build --target portable --output type=local,dest=agent/dist/portable agent
+```
+
+Place the CA from **Fleet → Add device** beside `pair.sh`. Transfer that folder
+including all three subdirectories to the board over a trusted channel.
+From that folder, run the command shown in Add device, replacing the example
+gateway with the address of your own server.
+
+```sh
+sudo sh pair.sh https://gateway.example.org:8443
+```
+
+Paste the one-time token at the hidden prompt. The helper selects the x86-64,
+ARM64 or ARMv7 bundle and starts the systemd service. Confirm the heartbeat
+under **Fleet → Devices**. Use the Yocto guide for non-systemd images.
 
 <details>
 <summary>Manual agent build, installation and verification</summary>
@@ -136,7 +174,7 @@ docker build --target embedded-linux-armv7 --output type=local,dest=agent/dist/e
 Each output directory contains `edge-agent`, `edge-agentctl`, the default
 configuration, a systemd unit, and `install.sh`.
 
-Docker is not required to build the agent. With Go 1.27.1 or newer installed on
+Docker is not required to build the agent. With Go 1.27.5 or newer installed on
 Linux, you can compile both binaries natively. From another operating system,
 cross-compile with <code>GOOS=linux</code> and assemble the same installer
 bundle. See

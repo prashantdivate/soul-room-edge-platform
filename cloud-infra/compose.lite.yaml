@@ -1,0 +1,23 @@
+# Start only web-ui and its dependencies. Keep the console on loopback.
+services:
+  seed:
+    image: soul-room-lite-platform
+    pull_policy: never
+    environment:
+      SOULROOM_ADMIN_EMAIL: ${SOULROOM_ADMIN_EMAIL:?Set the owner email in cloud-infra/.env}
+      SOULROOM_ADMIN_PASSWORD: ${SOULROOM_ADMIN_PASSWORD:?Set a unique owner password in cloud-infra/.env}
+  platform:
+    image: soul-room-lite-platform
+    ports: !override
+      - "8443:8443"
+    environment:
+      SOULROOM_DEVICE_PUBLIC_HOST: ${SOULROOM_DEVICE_PUBLIC_HOST:?Set a host reachable from your devices}
+      SOULROOM_SHELLHUB_MANAGED: "false"
+      SOULROOM_SHELLHUB_URL: ""
+    depends_on: !override
+      seed:
+        condition: service_completed_successfully
+  web-ui:
+    image: soul-room-lite-web
+    ports: !override
+      - "127.0.0.1:3080:8080"

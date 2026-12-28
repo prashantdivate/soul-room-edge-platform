@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Try Soul Room fleet management for embedded Linux. Inspect simulated Yocto and Raspberry Pi gateways, diagnose issues and test an OTA rollout in your browser.">
+<title>Soul Room · Interactive Linux fleet demo</title>
+<link rel="stylesheet" href="demo.css">
+<header><div><strong class="brand">◈ Soul Room</strong><span class="tag">Interactive demo</span></div><a href="https://github.com/prashantdivate/soul-room-edge-platform#quick-start">Run locally ↗</a></header>
+<main>
+<section class="intro"><div><small>FLEET / TRAINING LAB</small><h1>Fleet overview</h1>
+<p>Explore simulated Linux devices. All changes stay in this tab.</p></div><button id="reset">Reset demo</button></section>
+<div id="stats"></div>
+<section class="guide"><div><strong id="task"></strong><p id="hint"></p></div><button id="next"></button></section>
+<div class="grid">
+<section><div class="bar"><h2>Devices</h2><select id="filter" aria-label="Filter devices"><option>All devices</option><option>Needs attention</option><option>Offline</option><option>Update available</option></select></div><div id="devices"></div></section>
+<section id="detail"><div id="identity"></div>
+<div id="metrics"></div>
+<div class="bar"><h3>CPU utilization</h3><small id="interval">Last 60 seconds</small></div>
+<svg id="plot" viewBox="0 0 500 115" role="img" aria-label="Simulated CPU usage over the last minute"></svg>
+<p id="advice"></p><div class="actions"><button id="diagnose">Run diagnostics</button><button id="update">Preview OTA update</button></div>
+<div id="result" role="status"></div></section></div>
+<section class="history"><div class="bar"><h2>Activity</h2><small>Simulation only</small></div><ol id="events"></ol></section>
+<footer><a href="https://github.com/prashantdivate/soul-room-edge-platform/wiki">Read the guides ↗</a><a href="https://github.com/prashantdivate/soul-room-edge-platform">View source on GitHub ↗</a></footer>
+</main>
+<dialog id="confirm"><h2>Review pilot update</h2><p id="plan"></p><p>One simulated device will restart. No firmware is downloaded.</p><div class="actions"><button id="cancel">Cancel</button><button id="apply">Start pilot</button></div></dialog>
+<script src="demo.js"></script>
+</html>

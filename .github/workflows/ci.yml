@@ -86,6 +86,20 @@ jobs:
       - name: Validate deployment configuration
         working-directory: cloud-infra
         run: docker compose config --quiet
+      - name: Check the portable installer and Lite services
+        env:
+          SOULROOM_ADMIN_EMAIL: ci@example.local
+          SOULROOM_DEVICE_PUBLIC_HOST: gateway.example.org
+        run: |
+          export SOULROOM_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+          docker compose -f cloud-infra/compose.yaml -f cloud-infra/compose.lite.yaml config --quiet
+          sh -n agent/packaging/pair.sh
+          docker build --target portable --output type=local,dest="$RUNNER_TEMP/portable" agent
+          for arch in amd64 arm64 armv7; do
+            for file in install.sh edge-agent edge-agentctl config.yaml edge-agent.service; do
+              test -s "$RUNNER_TEMP/portable/embedded-linux-$arch/$file"
+            done
+          done
       - name: Verify clean lab enrollment and restart
         run: |
           sh platform.sh quickstart

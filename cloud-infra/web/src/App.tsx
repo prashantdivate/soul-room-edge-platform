@@ -1,3 +1,4 @@
+import { FirstRun } from "./FirstRun";
 import React from "react";
 import {
   Activity,
@@ -433,6 +434,7 @@ export default function App() {
           </section>
 
           {error && <div className="inlineError"><TriangleAlert size={17} />{error}<button onClick={() => setError("")}><X size={15} /></button></div>}
+          {activePageId === "overview" && <FirstRun key={data.membership.tenant_id + data.membership.user_id} data={data} pages={visiblePages.map(item => item.id)} navigate={setPage} />}
           <PageContent page={activePageId} data={data} search={search} onData={setData} onNavigate={setPage} onRefresh={() => refresh(membership)} />
         </div>
       </main>
@@ -921,16 +923,29 @@ function Enrollment({ data, onData, onNavigate }: ViewProps) {
   const [profile, setProfile] = React.useState("");
   const defaultTTL = `${data.settings.default_enrollment_ttl_hours}h`;
   const [ttl, setTtl] = React.useState(defaultTTL);
+  const [tokenError, setTokenError] = React.useState("");
   const [created, setCreated] = React.useState<EnrollmentToken | null>(null);
   const [saving, setSaving] = React.useState(false);
-  async function create() { setSaving(true); try { const token = await createEnrollmentToken(data.membership, profile, ttl); setCreated(token); onData({ ...data, enrollmentTokens: [token, ...data.enrollmentTokens] }); } finally { setSaving(false); } }
-  return <section className="enrollmentLayout"><Panel title="Create enrollment token" subtitle="A token can be used once and expires automatically"><div className="enrollForm"><label>Profile ID (optional)<input value={profile} onChange={(event) => setProfile(event.target.value)} placeholder="embedded-linux-arm64" /></label><label>Valid for<select value={ttl} onChange={(event) => setTtl(event.target.value)}>{!["1h", "24h", "168h"].includes(defaultTTL) && <option value={defaultTTL}>{data.settings.default_enrollment_ttl_hours} hours (organization default)</option>}<option value="1h">1 hour</option><option value="24h">24 hours</option><option value="168h">7 days</option></select></label><button className="button successButton" onClick={create} disabled={saving}>{saving ? <LoaderCircle className="spin" size={16} /> : <KeyRound size={16} />} Generate token</button>{created?.token && <div className="tokenResult"><span>Copy this token now. It is shown only once.</span><code>{created.token}</code><button className="button infoButton" onClick={() => navigator.clipboard.writeText(created.token || "")}><ClipboardCheck size={16} /> Copy token</button></div>}</div></Panel><Panel title="Connect a Linux device" subtitle="For systemd-based devices">
+  async function create() {
+    setSaving(true);
+    setTokenError("");
+    setCreated(null);
+    try {
+      const token = await createEnrollmentToken(data.membership, profile, ttl);
+      setCreated(token);
+      onData({ ...data, enrollmentTokens: [token, ...data.enrollmentTokens] });
+    } catch (error) {
+      setTokenError((error instanceof Error ? error.message : "Token creation failed.") + " Check your role, profile ID and connection, then retry.");
+    } finally { setSaving(false); }
+  }
+  return <section className="enrollmentLayout"><Panel title="Create enrollment token" subtitle="A token can be used once and expires automatically"><div className="enrollForm">{tokenError && <p role="alert">{tokenError}</p>}<label>Profile ID (optional)<input value={profile} onChange={(event) => setProfile(event.target.value)} placeholder="embedded-linux-arm64" /></label><label>Valid for<select value={ttl} onChange={(event) => setTtl(event.target.value)}>{!["1h", "24h", "168h"].includes(defaultTTL) && <option value={defaultTTL}>{data.settings.default_enrollment_ttl_hours} hours (organization default)</option>}<option value="1h">1 hour</option><option value="24h">24 hours</option><option value="168h">7 days</option></select></label><button className="button successButton" onClick={create} disabled={saving}>{saving ? <LoaderCircle className="spin" size={16} /> : <KeyRound size={16} />} Generate token</button>{created?.token && <div className="tokenResult"><span>Copy this token now. It is shown only once.</span><code>{created.token}</code><button className="button infoButton" onClick={() => navigator.clipboard.writeText(created.token || "")}><ClipboardCheck size={16} /> Copy token</button></div>}</div></Panel><Panel title="Connect a Linux device" subtitle="For systemd-based devices">
     <ol className="steps">
       <li><span>1</span><div><strong>Check the gateway</strong><p><code>{endpoint}</code></p>
         {local && <p>Localhost cannot reach another machine. For a physical board, stop the lab and configure SOULROOM_DEVICE_PUBLIC_HOST in the full stack. <a href="https://github.com/prashantdivate/soul-room-edge-platform#connect-your-first-device">Setup guide</a></p>}
       </div></li>
       <li><span>2</span><div><strong>Build on your workstation</strong>
         <p>Run <code>uname -m</code> on the device. Select its result and run this command from the repository root.</p>
+        <p>Managing mixed hardware? <a href="https://github.com/prashantdivate/soul-room-edge-platform#portable-agent-bundle">Build a portable bundle</a> to detect the CPU on the board.</p>
         <select aria-label="Device architecture" value={target} onChange={e => setTarget(e.target.value)}>
           <option value="arm64">aarch64 / arm64</option><option value="amd64">x86_64</option><option value="armv7">armv7l / armv7</option>
         </select>
@@ -940,11 +955,15 @@ function Enrollment({ data, onData, onNavigate }: ViewProps) {
       </div></li>
       <li><span>3</span><div><strong>Enroll from that folder on the board</strong>
         {local || !/^https:\/\/[a-zA-Z0-9.-]+:8443$/.test(endpoint) ? <p>Configure a reachable gateway before installing on another machine.</p> : <>
+          <p>For the portable bundle, run this command and paste your token at the hidden prompt.</p>
+          <pre>sudo sh pair.sh {endpoint}</pre>
+          <p>For a single architecture, use the following steps instead.</p>
           <p>Generate a token. Run the first line in Bash, paste the token when prompted, then run the installer.</p>
           <pre>read -rs -p "Token: " TOKEN</pre>
           <pre>sudo sh install.sh --endpoint {endpoint} --ca ./soul-room-dev-ca.pem --token "$TOKEN" --name "$(hostname)"</pre>
           <pre>unset TOKEN</pre>
         </>}
+        <details><summary>No heartbeat?</summary><p>Check that the board clock is correct, the CA matches this gateway and the token has not expired. On the board, inspect the service log.</p><pre>sudo journalctl -u edge-agent -n 30 --no-pager</pre></details>
         <button className="button infoButton" onClick={() => onNavigate("devices")}>Check device status</button>
       </div></li>
     </ol>

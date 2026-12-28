@@ -83,3 +83,9 @@ The root quickstart launcher builds a separate Compose project with a real
 containerized Linux agent, loopback networking and persistent device identity.
 ShellHub and hardware OTA are outside this demo. Fleet > Add device shows
 architecture-specific build instructions and flags localhost gateways.
+
+## Guided setup
+
+The standalone browser demo uses simulated devices. Lite runs the real device
+gateway without bundled ShellHub. Fleet overview guides the first login and
+Add device links to the portable systemd installer with CPU detection.

@@ -16,6 +16,8 @@ if errorlevel 1 exit /b %errorlevel%
 
 pushd "%PLATFORM_DIR%" || exit /b 1
 
+if /I "%COMMAND%"=="lite" goto :lite
+if /I "%COMMAND%"=="lite-stop" goto :litestop
 if /I "%COMMAND%"=="quickstart" goto :quickstart
 if /I "%COMMAND%"=="lab-stop" goto :labstop
 if /I "%COMMAND%"=="install" goto :install
@@ -32,6 +34,15 @@ echo Unknown command: %COMMAND% 1>&2
 popd
 call :help
 exit /b 2
+
+:lite
+docker compose -p soul-room-lite -f compose.yaml -f compose.lite.yaml up --build --wait web-ui || goto :failed
+echo Lite console: http://localhost:3080
+goto :success
+
+:litestop
+docker compose -p soul-room-lite -f compose.yaml -f compose.lite.yaml down || goto :failed
+goto :success
 
 :quickstart
 docker compose -p soul-room-quickstart -f compose.yaml -f compose.quickstart.yaml up --build --wait web-ui lab-device || goto :failed
@@ -139,6 +150,8 @@ echo Usage:
 echo   platform.cmd ^<command^> [service]
 echo.
 echo Commands:
+echo   lite               Start without ShellHub for physical devices
+echo   lite-stop          Stop Lite and preserve its data
 echo   quickstart         Start a local lab with one Linux agent
 echo   lab-stop           Stop the lab and preserve its data
 echo   install            Pull published images, then start the platform

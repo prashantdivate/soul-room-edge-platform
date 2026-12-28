@@ -916,3 +916,10 @@ select:focus, input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px va
 
 .steps li > div { min-width: 0; overflow-wrap: anywhere; }
 .steps pre { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; background: #f2f6f8; padding: 10px; font-size: 12px; line-height: 1.5; border-radius: 6px; }
+
+.startGuide, .startActions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.startGuide { justify-content:space-between; background:#f4f6ff; border:1px solid #d9dff4; padding:18px; margin-bottom:16px; border-radius:12px; overflow-wrap:anywhere; }
+.startGuide > div:first-child { flex:1 1 320px; min-width:0; }
+.startGuide h3 { margin:5px 0; font-size:17px; }
+.startGuide p, .steps summary { margin:6px 0; font-size:13px; line-height:1.55; }
+.steps summary { cursor:pointer; }

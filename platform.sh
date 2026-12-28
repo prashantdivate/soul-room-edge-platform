@@ -13,6 +13,8 @@ Usage:
   ./platform.sh <command> [service]
 
 Commands:
+  lite               Start the physical-device stack without ShellHub
+  lite-stop          Stop Lite and preserve its data
   quickstart         Start a local lab with one Linux agent
   lab-stop           Stop the lab and preserve its data
   install            Pull published images, then start the platform
@@ -60,6 +62,16 @@ if [ "$#" -gt 0 ]; then
 fi
 
 case "$command" in
+  lite|lite-stop)
+    require_docker
+    cd "$PLATFORM_DIR"
+    if [ "$command" = lite-stop ]; then
+      docker compose -p soul-room-lite -f compose.yaml -f compose.lite.yaml down
+    else
+      docker compose -p soul-room-lite -f compose.yaml -f compose.lite.yaml up --build --wait web-ui
+      echo "Lite console: http://localhost:3080"
+    fi
+    ;;
   quickstart|lab-stop)
     require_docker
     cd "$PLATFORM_DIR"

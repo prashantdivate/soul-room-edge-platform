@@ -103,7 +103,7 @@ or hardcode another installation's host.
 Then:
 
 1. Start or refresh the platform.
-2. Open **Management > Enrollment**.
+2. Open **Fleet > Add device**.
 3. Generate a one-time token.
 4. Download <code>soul-room-dev-ca.pem</code>.
 5. Build the agent bundle for the device CPU.

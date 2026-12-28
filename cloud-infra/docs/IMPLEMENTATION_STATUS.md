@@ -81,5 +81,5 @@
 
 The root quickstart launcher builds a separate Compose project with a real
 containerized Linux agent, loopback networking and persistent device identity.
-ShellHub and hardware OTA are outside this demo. Enrollment now shows
+ShellHub and hardware OTA are outside this demo. Fleet > Add device shows
 architecture-specific build instructions and flags localhost gateways.

@@ -136,8 +136,9 @@ const navigation: NavigationGroup[] = [
     label: "Fleet",
     icon: LayoutGrid,
     pages: [
-      { id: "overview", label: "Overview", description: "What needs attention across your fleet today.", icon: Gauge },
+      { id: "overview", label: "Fleet overview", description: "What needs attention across your fleet today.", icon: Gauge },
       { id: "devices", label: "Devices", description: "Search, inspect, and operate enrolled Linux devices.", icon: Cpu },
+      { id: "enrollment", label: "Add device", description: "Create an enrollment token and connect a Linux device to your fleet.", icon: KeyRound },
       { id: "gateways", label: "Gateways", description: "Gateway connections and downstream industrial equipment.", icon: GitBranch },
       { id: "inventory", label: "Inventory", description: "Hardware and software facts reported by each device.", icon: Database },
       { id: "map", label: "Fleet map", description: "See the reported position and connectivity of every device.", icon: MapPinned },
@@ -149,26 +150,25 @@ const navigation: NavigationGroup[] = [
     pages: [
       { id: "jobs", label: "Jobs", description: "Run approved commands and follow results.", icon: TerminalSquare },
       { id: "remote", label: "Remote access", description: "Open audited ShellHub SSH sessions to online devices.", icon: Network },
-      { id: "deployments", label: "Deployments", description: "Roll out applications in controlled stages.", icon: Rocket },
-      { id: "ota", label: "Update campaigns", description: "Roll out operating-system and Flatpak application updates.", icon: CloudCog },
+      { id: "deployments", label: "App deployments", description: "Roll out applications in controlled stages.", icon: Rocket },
+      { id: "ota", label: "OTA updates", description: "Create update campaigns for operating systems and Flatpak apps.", icon: CloudCog },
     ],
   },
   {
     label: "Management",
     icon: Layers3,
     pages: [
-      { id: "profiles", label: "Profiles", description: "Reusable policy for telemetry, jobs, and updates.", icon: SlidersHorizontal },
+      { id: "profiles", label: "Device profiles", description: "Reusable policy for telemetry, jobs, and updates.", icon: SlidersHorizontal },
       { id: "applications", label: "Applications", description: "Installed packages, advisory posture, and managed edge applications.", icon: Boxes },
-      { id: "artifacts", label: "Artifacts", description: "Signed, immutable files available for delivery.", icon: UploadCloud },
-      { id: "enrollment", label: "Enrollment", description: "Bring a device into the fleet with a one-time token.", icon: KeyRound },
+      { id: "artifacts", label: "Deployment files", description: "Manage signed artifacts for deployment to devices.", icon: UploadCloud },
       { id: "users", label: "Users & roles", description: "Organization access and permission boundaries.", icon: UsersRound },
     ],
   },
   {
-    label: "Analysis",
+    label: "Monitoring",
     icon: Activity,
     pages: [
-      { id: "telemetry", label: "Telemetry", description: "Inspect normalized metric records and collection freshness.", icon: Activity },
+      { id: "telemetry", label: "Telemetry records", description: "See individual measurements and when each device reported them.", icon: Activity },
       { id: "health", label: "Device health", description: "Live resource, network, capacity, and availability trends.", icon: RadioTower },
       { id: "alerts", label: "Alerts", description: "Triage active issues and assign ownership.", icon: Bell },
       { id: "audit", label: "Audit log", description: "A durable record of security and operator activity.", icon: ShieldCheck },
@@ -1084,7 +1084,7 @@ function EmptyState({ text }: { text: string }) { return <div className="emptySt
 function PageLoading({ label }: { label: string }) { return <div className="pageLoading"><LoaderCircle className="spin" size={22} /><span>{label}</span></div>; }
 
 function EmptyFleet({ onEnroll }: { onEnroll: () => void }) {
-  return <section className="emptyFleet"><div className="emptyFleetVisual"><RadioTower size={34} /><span className="signal one" /><span className="signal two" /></div><span className="overline">Ready for a real device</span><h2>Your fleet is empty</h2><p>Create a one-time token, enroll an embedded Linux device, and its actual inventory and telemetry will populate this workspace.</p><button className="button successButton" onClick={onEnroll}><Plus size={16} /> Enroll first device</button><div className="emptyFlow"><span><strong>1</strong> Create token</span><ChevronRight size={15} /><span><strong>2</strong> Start agent</span><ChevronRight size={15} /><span><strong>3</strong> Watch live data</span></div></section>;
+  return <section className="emptyFleet"><div className="emptyFleetVisual"><RadioTower size={34} /><span className="signal one" /><span className="signal two" /></div><span className="overline">Ready for a real device</span><h2>Your fleet is empty</h2><p>Create a one-time token, enroll an embedded Linux device, and its actual inventory and telemetry will populate this workspace.</p><button className="button successButton" onClick={onEnroll}><Plus size={16} /> Add first device</button><div className="emptyFlow"><span><strong>1</strong> Create token</span><ChevronRight size={15} /><span><strong>2</strong> Start agent</span><ChevronRight size={15} /><span><strong>3</strong> Watch live data</span></div></section>;
 }
 
 function EmptySection({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {

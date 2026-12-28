@@ -97,11 +97,11 @@ Restrict network access to trusted clients and review the
 
 ### Enroll the board
 
-Open **Management → Enrollment**. Check that the gateway address is reachable
+Open **Fleet → Add device**. Check that the gateway address is reachable
 from the board. Download the CA, select the board architecture and follow the
 build instructions. Generate the one-time token when the board is ready.
 
-![Enrollment showing the gateway check and architecture-specific Linux agent build command](./docs/assets/lab-enrollment.png)
+![Add device showing the gateway check and architecture-specific Linux agent build command](./docs/assets/lab-enrollment.png)
 
 The screenshot shows the local lab warning. A physical board must use the
 workstation's reachable address instead of localhost.

@@ -14,7 +14,7 @@ device CPU and integrate it with the device's service manager.
 You need:
 
 - a running Soul Room platform reachable from the device
-- a one-time token from **Management > Enrollment**
+- a one-time token from **Fleet > Add device**
 - <code>soul-room-dev-ca.pem</code> downloaded from the same page
 - outbound device access to the Soul Room gateway, normally TCP port 8443
 - root access for the packaged installer

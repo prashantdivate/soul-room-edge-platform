@@ -1,13 +1,12 @@
 version: 2
 
-# Keep routine upgrades within the current major version. Dependabot still
-# raises security updates even when they require a major-version change.
+# Scheduled version PRs are disabled. Security PRs are managed in repository settings.
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     allow:
       - dependency-name: "*"
         update-types:
@@ -21,7 +20,7 @@ updates:
     directory: /agent
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     allow:
       - dependency-name: "*"
         update-types:
@@ -34,7 +33,7 @@ updates:
     directory: /cloud-infra
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     allow:
       - dependency-name: "*"
         update-types:
@@ -47,7 +46,7 @@ updates:
     directory: /cloud-infra/web
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     allow:
       - dependency-name: "*"
         update-types:
@@ -61,7 +60,7 @@ updates:
     directory: /cloud-infra/deploy/compose
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     allow:
       - dependency-name: "*"
         update-types:

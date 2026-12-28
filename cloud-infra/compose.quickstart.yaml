@@ -22,12 +22,21 @@ services:
     image: soul-room-quickstart-web
     ports: !override
       - "127.0.0.1:3080:8080"
+  # Older quickstarts wrote the identity as root. Only migrate this lab volume.
+  lab-permissions:
+    image: python:3.13-alpine
+    network_mode: none
+    command: ["chown", "-R", "65532:65532", "/state"]
+    volumes:
+      - lab-state:/state
   lab-device:
     build:
       context: ../agent
       dockerfile: Dockerfile.lab
     network_mode: service:platform
     depends_on:
+      lab-permissions:
+        condition: service_completed_successfully
       platform:
         condition: service_started
     volumes:

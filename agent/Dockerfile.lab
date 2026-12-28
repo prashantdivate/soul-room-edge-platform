@@ -1,4 +1,4 @@
-FROM golang:1.27.2 AS build
+FROM golang:1.27.5 AS build
 WORKDIR /src
 COPY go.mod ./
 COPY cmd ./cmd
@@ -8,6 +8,8 @@ RUN CGO_ENABLED=0 go build -o /out/ ./cmd/edge-agent ./cmd/edge-agentctl
 
 FROM python:3.13-alpine
 COPY --from=build /out/ /usr/local/bin/
-COPY configs/embedded-linux.yaml /etc/edge-agent/config.yaml
+RUN apk upgrade --no-cache && mkdir -p /var/lib/edge-agent && chown 65532:65532 /var/lib/edge-agent
+COPY --chown=65532:65532 configs/embedded-linux.yaml /etc/edge-agent/config.yaml
 COPY lab.py /lab.py
+USER 65532:65532
 ENTRYPOINT ["python", "/lab.py"]

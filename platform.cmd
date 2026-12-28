@@ -16,6 +16,8 @@ if errorlevel 1 exit /b %errorlevel%
 
 pushd "%PLATFORM_DIR%" || exit /b 1
 
+if /I "%COMMAND%"=="quickstart" goto :quickstart
+if /I "%COMMAND%"=="lab-stop" goto :labstop
 if /I "%COMMAND%"=="install" goto :install
 if /I "%COMMAND%"=="up" goto :up
 if /I "%COMMAND%"=="build" goto :build
@@ -30,6 +32,15 @@ echo Unknown command: %COMMAND% 1>&2
 popd
 call :help
 exit /b 2
+
+:quickstart
+docker compose -p soul-room-quickstart -f compose.yaml -f compose.quickstart.yaml up --build --wait web-ui lab-device || goto :failed
+echo Local lab: http://localhost:3080  admin@soulroom.local / change-me-local (first start)
+goto :success
+
+:labstop
+docker compose -p soul-room-quickstart -f compose.yaml -f compose.quickstart.yaml down || goto :failed
+goto :success
 
 :install
 echo Installing published GHCR images. Local source changes are not built.
@@ -128,6 +139,8 @@ echo Usage:
 echo   platform.cmd ^<command^> [service]
 echo.
 echo Commands:
+echo   quickstart         Start a local lab with one Linux agent
+echo   lab-stop           Stop the lab and preserve its data
 echo   install            Pull published images, then start the platform
 echo   up                 Start the platform using images already on this host
 echo   build              Build local images, then start the platform

@@ -913,3 +913,6 @@ select:focus, input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px va
   .shellHubAddress > span { display: none; }
   .shellHubViewport, .shellHubFrame iframe, .shellHubUnavailable { min-height: 560px; }
 }
+
+.steps li > div { min-width: 0; overflow-wrap: anywhere; }
+.steps pre { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; background: #f2f6f8; padding: 10px; font-size: 12px; line-height: 1.5; border-radius: 6px; }

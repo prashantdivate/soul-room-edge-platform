@@ -1,0 +1,41 @@
+# Isolated local evaluation. Requires Compose 2.24.4+.
+services:
+  seed:
+    pull_policy: never
+    image: soul-room-quickstart-platform
+    environment:
+      SOULROOM_ADMIN_EMAIL: admin@soulroom.local
+      SOULROOM_ADMIN_PASSWORD: change-me-local
+      SOULROOM_ORGANIZATION_NAME: Soul Room Lab
+      SOULROOM_ORGANIZATION_SLUG: lab
+  platform:
+    image: soul-room-quickstart-platform
+    ports: !reset []
+    environment:
+      SOULROOM_SHELLHUB_URL: ""
+      SOULROOM_DEVICE_PUBLIC_HOST: localhost
+      SOULROOM_SHELLHUB_MANAGED: "false"
+    depends_on: !override
+      seed:
+        condition: service_completed_successfully
+  web-ui:
+    image: soul-room-quickstart-web
+    ports: !override
+      - "127.0.0.1:3080:8080"
+  lab-device:
+    build:
+      context: ../agent
+      dockerfile: Dockerfile.lab
+    network_mode: service:platform
+    depends_on:
+      platform:
+        condition: service_started
+    volumes:
+      - lab-state:/var/lib/edge-agent
+    healthcheck:
+      test: ["CMD", "test", "-s", "/var/lib/edge-agent/identity/device.crt"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+volumes:
+  lab-state:

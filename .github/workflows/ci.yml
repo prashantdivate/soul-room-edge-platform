@@ -86,3 +86,13 @@ jobs:
       - name: Validate deployment configuration
         working-directory: cloud-infra
         run: docker compose config --quiet
+      - name: Verify clean lab enrollment and restart
+        run: |
+          sh platform.sh quickstart
+          python3 cloud-infra/check_lab.py
+          sh platform.sh lab-stop
+          sh platform.sh quickstart
+          python3 cloud-infra/check_lab.py
+      - name: Stop local lab
+        if: always()
+        run: sh platform.sh lab-stop

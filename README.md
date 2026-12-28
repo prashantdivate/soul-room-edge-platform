@@ -1,49 +1,65 @@
-<div align="center">
-  <img src="./cloud-infra/web/public/soul-room-mark.png" width="220" alt="Soul Room logo">
-  <p><strong>Manage Linux edge devices, gateways, software, and updates from one place.</strong></p>
-</div>
+# Soul Room — self-hosted fleet management for embedded Linux
 
-Soul Room combines a lightweight Linux agent, a tenant-aware control plane, and
-a React operations console. It is intended for Ubuntu and Debian systems,
-Yocto-based products, industrial gateways, single-board computers, and other
-embedded Linux devices.
+Monitor Linux gateways, inspect software inventory and roll out over-the-air
+(OTA) updates from one web console. Soul Room runs on your infrastructure.
+The Linux agent supports Ubuntu, Debian and Yocto-based devices on x86-64,
+ARM64 and ARMv7.
 
-## Console Preview
+[Try the local lab](#quick-start) · [Connect a board](#connect-your-first-device) · [Yocto integration](./agent/docs/YOCTO_INTEGRATION.md) · [Documentation](./docs/README.md)
 
-Login page
-<p align="center">
-  <img src="./docs/assets/soul-room-login.png" alt="Soul Room login screen" width="100%">
-</p>
-
-Device health view
-<p align="center">
-  <img src="./docs/assets/device-health.png" alt="Soul Room device health tab" width="100%">
-</p>
-
-Setup OTA campaign
-<p align="center">
-  <img src="./docs/assets/update-campeign.png" alt="Soul Room OTA campeign" width="100%">
-</p>
+![Soul Room device health showing CPU, memory and disk telemetry from the Linux lab agent](./docs/assets/lab-health.png)
 
 ## Quick Start
 
-### 1. Prepare the installation
+**No board required.** The lab starts the console and a Linux container named
+`lab-gateway`. It runs the real agent, enrolls it with a one-time token and
+reports live measurements. You need Git and Docker with Linux containers and
+Compose **2.24.4 or newer**. The first run downloads images and builds from source.
 
-Install Docker Desktop, or Docker Engine with Docker Compose v2. No local Go or
-Node.js installation is required to run the platform.
+```sh
+git clone https://github.com/prashantdivate/soul-room-edge-platform.git
+cd soul-room-edge-platform
+```
 
-For a quick localhost-only evaluation, the environment file is optional. If it
-is missing, or it does not define owner credentials, a clean installation uses:
+| Your terminal | Start the lab | Stop and keep data |
+| --- | --- | --- |
+| Linux, macOS or WSL | `sh platform.sh quickstart` | `sh platform.sh lab-stop` |
+| Windows PowerShell | `.\platform.cmd quickstart` | `.\platform.cmd lab-stop` |
 
-| Field | Local fallback |
-| --- | --- |
-| Email | <code>admin@example.local</code> |
-| Password | <code>change-me-local</code> |
+1. Open [the local console](http://localhost:3080) and sign in with
+   `admin@soulroom.local` and `change-me-local`. These credentials are for the isolated lab only.
+2. Look for **1 / 1** under **Connected now**. Allow a minute for the first report.
+3. Choose **Open device health**, select **lab-gateway** and watch the charts
+   change. A container may have no temperature sensor.
 
-These credentials are intentionally limited to development convenience. Do not
-expose the platform to a LAN or the internet with this password.
+![Soul Room fleet overview with one connected Linux gateway after automatic enrollment](./docs/assets/lab-overview.png)
 
-For a normal installation, create your local configuration from the example:
+The lab publishes only the web console on loopback. It uses separate volumes,
+skips ShellHub and does not expose a gateway for physical boards. Stop it before
+starting the full stack on the same port. Keep the default lab account for
+evaluation only. Do not expose this lab through a reverse proxy.
+
+<details>
+<summary>What if the lab does not start or the device is missing?</summary>
+
+Check `docker compose version`, confirm Docker is running and free port 3080.
+From the repository root, run `python cloud-infra/check_lab.py` with Python 3
+to verify sign-in and the heartbeat. For startup errors, inspect the lab logs.
+
+```sh
+docker compose -p soul-room-quickstart -f cloud-infra/compose.yaml -f cloud-infra/compose.quickstart.yaml logs --tail 50 platform lab-device web-ui
+```
+
+</details>
+
+## Connect Your First Device
+
+Use the full stack for a physical board. The lab and the full stack have separate
+accounts, devices and storage. Run the following steps on your workstation.
+
+### Configure the full stack
+
+Copy the template once on a fresh checkout. If you already have a configuration, edit it in place.
 
 ```bash
 # Linux, macOS, or WSL
@@ -71,74 +87,29 @@ For a physical device, also set `SOULROOM_DEVICE_PUBLIC_HOST` to the DNS name
 or LAN address that the device can reach. See
 [physical-device networking](./cloud-infra/docs/RUNNING_LOCALLY.md#connect-a-physical-device).
 
-### 2. Install and start Soul Room
+### Start from the checked-out source
 
-Pull the published multi-architecture images and start the platform with one
-command from the repository root:
+Run `sh platform.sh build` on Linux, macOS or WSL, or `.\platform.cmd build` in
+PowerShell. Open [the console](http://localhost:3080) and sign in with the owner
+account you configured. Existing volumes retain their original accounts.
+Restrict network access to trusted clients and review the
+[deployment guide](./cloud-infra/docs/ONPREM_ADMIN.md) before exposing services.
 
-```bash
-# Linux, macOS, or WSL
-./platform.sh install
-```
+### Enroll the board
 
-```bat
-:: Windows Command Prompt or PowerShell
-platform.cmd install
-```
+Open **Management → Enrollment**. Check that the gateway address is reachable
+from the board. Download the CA, select the board architecture and follow the
+build instructions. Generate the one-time token when the board is ready.
 
-Use `./platform.sh build` or `platform.cmd build` instead when you want to
-compile the images from the checked-out source.
+![Enrollment showing the gateway check and architecture-specific Linux agent build command](./docs/assets/lab-enrollment.png)
 
-Open [http://localhost:3080](http://localhost:3080). When another computer is
-hosting the stack, replace `localhost` with that computer's DNS name or IP
-address.
+The screenshot shows the local lab warning. A physical board must use the
+workstation's reachable address instead of localhost.
 
-### 3. Sign in
+<details>
+<summary>Manual agent build, installation and verification</summary>
 
-| Installation | Account to use |
-| --- | --- |
-| New volume without owner values in `.env` | `admin@soulroom.local` / `change-me-local` |
-| New, empty data volume | The exact `SOULROOM_ADMIN_EMAIL` and `SOULROOM_ADMIN_PASSWORD` values set in `cloud-infra/.env` before the first start |
-| Existing data volume | The account created when that volume was first initialized |
-| Normal rebuild or restart | The existing account; bootstrap values are not applied again |
-
-Changing `.env` later does not change an existing owner's email or password.
-This protects installed accounts from being silently overwritten. For a
-disposable local environment, the [clean reset](#reset-a-local-installation)
-creates a new installation from the current `.env` values.
-
-### 4. Use the launcher
-
-| Command | Purpose |
-| --- | --- |
-| `./platform.sh install` / `platform.cmd install` | Pull published GHCR images and start the platform |
-| `./platform.sh up` / `platform.cmd up` | Start existing images |
-| `./platform.sh build` / `platform.cmd build` | Build images and start the platform |
-| `./platform.sh refresh` / `platform.cmd refresh` | Rebuild and recreate containers after source changes |
-| `./platform.sh down` / `platform.cmd down` | Stop containers and preserve data |
-| `./platform.sh status` / `platform.cmd status` | Show container and health status |
-| `./platform.sh logs` / `platform.cmd logs` | Follow platform logs |
-| `./platform.sh doctor` / `platform.cmd doctor` | Check Docker and validate Compose |
-
-The normal stack starts the Soul Room console and control plane together with a
-self-hosted ShellHub deployment. Fleet state is kept in Docker volumes and is
-preserved by `down`, `restart`, and `refresh`.
-
-## Connect Your First Device
-
-The same agent runs on supported Ubuntu, Debian, and Yocto-based Linux systems.
-The device CPU architecture determines which bundle to build; the distribution
-determines only how you integrate the service.
-
-### 1. Create enrollment material
-
-In Soul Room, open **Management > Enrollment**:
-
-1. Generate a one-time enrollment token.
-2. Download `soul-room-dev-ca.pem`.
-3. Note the device gateway endpoint shown on the page.
-
-### 2. Build the matching agent bundle
+### Build the matching agent bundle
 
 Check the target architecture with `uname -m`, then build from the repository
 root:
@@ -149,9 +120,7 @@ root:
 | `aarch64` or `arm64` | `embedded-linux-arm64` |
 | `armv7l` or `armv7` | `embedded-linux-armv7` |
 
-Tagged GitHub releases include ready-to-install archives for all three targets
-and a `SHA256SUMS` file. Download the matching archive from **Releases** when
-you do not need to compile the agent yourself.
+If a [release](https://github.com/prashantdivate/soul-room-edge-platform/releases) includes your bundle, verify it against `SHA256SUMS` and skip the build.
 
 ```bash
 # x86-64
@@ -174,7 +143,7 @@ bundle. See
 [Build the agent without Docker](./agent/README.md#option-1-build-directly-with-go)
 for the exact commands.
 
-### 3. Install and enroll on the device
+### Install and enroll on the device
 
 Copy the matching bundle and downloaded CA to a temporary directory on the
 device, such as `/opt/soul-room-agent`, then run:
@@ -192,7 +161,7 @@ for the platform. The installer does not create a dedicated Linux user. It
 installs the binaries, preserves an existing device identity, enrolls the
 device, and starts the systemd service.
 
-### 4. Verify the connection
+### Verify the connection
 
 ```bash
 sudo edge-agentctl -config /etc/edge-agent/config.yaml status
@@ -201,8 +170,7 @@ sudo journalctl -u edge-agent -f
 ```
 
 A connected device appears under **Fleet > Devices** after its first
-heartbeat. Inventory and telemetry populate from real device reports; Soul Room
-does not create demo devices or synthetic telemetry.
+heartbeat. Inventory and telemetry come from the agent on the device.
 
 Location reporting is intentionally disabled by default. Use the terminal UI
 to select `static`, `gpsd`, or explicitly enabled IP-based location, then
@@ -217,6 +185,24 @@ The complete workflow, including native builds and non-systemd image
 integration, is in the [embedded Linux installation guide](./agent/docs/EMBEDDED_LINUX_INSTALLATION.md).
 For an image-integrated device, continue with the [Yocto guide](./agent/docs/YOCTO_INTEGRATION.md)
 or the [i.MX8MP example](./agent/docs/RUNNING_ON_YOCTO_IMX8MP.md).
+
+</details>
+
+## Frequently asked questions
+
+**Can I use Soul Room on a Raspberry Pi?** Yes, on a supported Linux image.
+Run `uname -m` on the Pi to choose the agent for the installed OS.
+
+**Does every device need Docker?** No. The agent runs directly on Linux.
+Docker builds and hosts the lab. See the [agent guide](./agent/README.md)
+for native installation options.
+
+**Can I use an existing Yocto OTA system?** Soul Room can coordinate updates
+through supported adapters. The device needs a compatible updater, signing
+trust and a tested recovery path. See [OTA adapters](./agent/docs/OTA_ADAPTERS.md).
+
+**Where can I get help?** [Report an issue](https://github.com/prashantdivate/soul-room-edge-platform/issues)
+with your OS, architecture and redacted logs, or [discuss a board integration](https://prashantdivate.github.io/services/).
 
 ## What Is Included
 
@@ -262,12 +248,30 @@ separate operator approval and are revalidated by RBAC before they are queued.
 See the [AI Assistant guide](./cloud-infra/docs/AI_ASSISTANT.md) for local-model
 URLs, token controls, data boundaries, action safety, and backup requirements.
 
+## Full stack commands
+
+
+| Command | Purpose |
+| --- | --- |
+| `sh platform.sh install` / `.\platform.cmd install` | Pull published GHCR images and start the platform |
+| `sh platform.sh up` / `.\platform.cmd up` | Start existing images |
+| `sh platform.sh build` / `.\platform.cmd build` | Build images and start the platform |
+| `sh platform.sh refresh` / `.\platform.cmd refresh` | Rebuild and recreate containers after source changes |
+| `sh platform.sh down` / `.\platform.cmd down` | Stop containers and preserve data |
+| `sh platform.sh status` / `.\platform.cmd status` | Show container and health status |
+| `sh platform.sh logs` / `.\platform.cmd logs` | Follow platform logs |
+| `sh platform.sh doctor` / `.\platform.cmd doctor` | Check Docker and validate Compose |
+
+The normal stack starts the Soul Room console and control plane together with a
+self-hosted ShellHub deployment. Fleet state is kept in Docker volumes and is
+preserved by `down`, `restart`, and `refresh`.
+
 ## Data And Clean Installs
 
 Local `.env` files, certificates, private keys, backups, generated device
 identity, and file-backed platform state are ignored by Git. Docker volumes hold
 registered devices, telemetry, jobs, events, certificates, and ShellHub state.
-A new clone starts with an empty fleet.
+The full stack starts with an empty fleet on a new volume. The lab enrolls one container automatically.
 
 ### Reset a local installation
 

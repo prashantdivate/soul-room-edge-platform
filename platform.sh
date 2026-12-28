@@ -13,6 +13,8 @@ Usage:
   ./platform.sh <command> [service]
 
 Commands:
+  quickstart         Start a local lab with one Linux agent
+  lab-stop           Stop the lab and preserve its data
   install            Pull published images, then start the platform
   up                 Start the platform using images already on this host
   build              Build local images, then start the platform
@@ -58,6 +60,16 @@ if [ "$#" -gt 0 ]; then
 fi
 
 case "$command" in
+  quickstart|lab-stop)
+    require_docker
+    cd "$PLATFORM_DIR"
+    if [ "$command" = lab-stop ]; then
+      docker compose -p soul-room-quickstart -f compose.yaml -f compose.quickstart.yaml down
+    else
+      docker compose -p soul-room-quickstart -f compose.yaml -f compose.quickstart.yaml up --build --wait web-ui lab-device
+      echo "Local lab: http://localhost:3080  admin@soulroom.local / change-me-local (first start)"
+    fi
+    ;;
   install)
     require_docker
     echo "Installing published GHCR images. Local source changes are not built."

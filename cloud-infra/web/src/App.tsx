@@ -384,7 +384,7 @@ export default function App() {
           <div className="breadcrumb">
             <span>{data.settings.organization_name || data.organization?.name || "Organization"}</span>
             <ChevronRight size={14} />
-            <strong>Production</strong>
+            <strong>{data.platform.device_gateway_endpoint === "https://localhost:8443" ? "Local gateway" : "Fleet console"}</strong>
           </div>
           <div className="topbarRight">
             <div className="globalSearchWrap" ref={searchWrapRef}>
@@ -913,14 +913,42 @@ function Artifacts({ data }: { data: FleetData }) {
   return <><Toolbar><div className="toolbarSummary"><strong>{formatBytes(data.artifacts.reduce((sum, artifact) => sum + artifact.size_bytes, 0))} stored</strong><span>Content-addressed and immutable after upload</span></div><button className="button primary" disabled title="Object upload is not configured yet"><UploadCloud size={16} /> Upload artifact</button></Toolbar><Panel title="Artifact registry" subtitle="Files are identified by digest and verified before delivery"><SimpleTable headers={["Artifact", "Version", "Type", "Size", "Digest", "Signature", "Uploaded"]} rows={data.artifacts.map((artifact) => [<div className="primaryCell"><Archive size={17} /><strong>{artifact.name}</strong></div>, artifact.version, artifact.content_type, formatBytes(artifact.size_bytes), <code>{artifact.digest.slice(0, 22)}…</code>, <Badge value={artifact.signature ? "verified" : "unsigned"} />, formatDate(artifact.created_at)])} empty="No artifacts are registered." /></Panel></>;
 }
 
-function Enrollment({ data, onData }: ViewProps) {
+function Enrollment({ data, onData, onNavigate }: ViewProps) {
+  const endpoint = data.platform.device_gateway_endpoint;
+  const [target, setTarget] = React.useState("arm64");
+  const local = endpoint === "https://localhost:8443";
+  const bundle = "embedded-linux-" + target;
   const [profile, setProfile] = React.useState("");
   const defaultTTL = `${data.settings.default_enrollment_ttl_hours}h`;
   const [ttl, setTtl] = React.useState(defaultTTL);
   const [created, setCreated] = React.useState<EnrollmentToken | null>(null);
   const [saving, setSaving] = React.useState(false);
   async function create() { setSaving(true); try { const token = await createEnrollmentToken(data.membership, profile, ttl); setCreated(token); onData({ ...data, enrollmentTokens: [token, ...data.enrollmentTokens] }); } finally { setSaving(false); } }
-  return <section className="enrollmentLayout"><Panel title="Create enrollment token" subtitle="A token can be used once and expires automatically"><div className="enrollForm"><label>Profile ID (optional)<input value={profile} onChange={(event) => setProfile(event.target.value)} placeholder="embedded-linux-arm64" /></label><label>Valid for<select value={ttl} onChange={(event) => setTtl(event.target.value)}>{!["1h", "24h", "168h"].includes(defaultTTL) && <option value={defaultTTL}>{data.settings.default_enrollment_ttl_hours} hours (organization default)</option>}<option value="1h">1 hour</option><option value="24h">24 hours</option><option value="168h">7 days</option></select></label><button className="button successButton" onClick={create} disabled={saving}>{saving ? <LoaderCircle className="spin" size={16} /> : <KeyRound size={16} />} Generate token</button>{created?.token && <div className="tokenResult"><span>Copy this token now. It is shown only once.</span><code>{created.token}</code><button className="button infoButton" onClick={() => navigator.clipboard.writeText(created.token || "")}><ClipboardCheck size={16} /> Copy token</button></div>}</div></Panel><Panel title="Connect the device" subtitle="The embedded Linux agent needs two values"><ol className="steps"><li><span>1</span><div><strong>Download the development CA</strong><p>Install it on the device at <code>/etc/edge-agent/ca.pem</code>.</p><a className="button infoButton" href="/api/v1/dev-ca" download><Download size={16} /> Download CA</a></div></li><li><span>2</span><div><strong>Set the gateway endpoint</strong><p>Use <code>{data.platform.device_gateway_endpoint}</code> in the agent configuration.</p></div></li><li><span>3</span><div><strong>Enroll once</strong><p>Start the agent with the token. Its private key never leaves the device.</p></div></li></ol></Panel><Panel title="Recent tokens" subtitle="Token values are not stored after creation"><SimpleTable headers={["ID", "Profile", "Usage", "Expires", "Created"]} rows={data.enrollmentTokens.map((token) => [shortId(token.id), token.profile_id || "Default", `${token.used_count} / ${token.max_devices}`, formatDate(token.expires_at), formatDate(token.created_at)])} empty="No enrollment tokens have been created." /></Panel></section>;
+  return <section className="enrollmentLayout"><Panel title="Create enrollment token" subtitle="A token can be used once and expires automatically"><div className="enrollForm"><label>Profile ID (optional)<input value={profile} onChange={(event) => setProfile(event.target.value)} placeholder="embedded-linux-arm64" /></label><label>Valid for<select value={ttl} onChange={(event) => setTtl(event.target.value)}>{!["1h", "24h", "168h"].includes(defaultTTL) && <option value={defaultTTL}>{data.settings.default_enrollment_ttl_hours} hours (organization default)</option>}<option value="1h">1 hour</option><option value="24h">24 hours</option><option value="168h">7 days</option></select></label><button className="button successButton" onClick={create} disabled={saving}>{saving ? <LoaderCircle className="spin" size={16} /> : <KeyRound size={16} />} Generate token</button>{created?.token && <div className="tokenResult"><span>Copy this token now. It is shown only once.</span><code>{created.token}</code><button className="button infoButton" onClick={() => navigator.clipboard.writeText(created.token || "")}><ClipboardCheck size={16} /> Copy token</button></div>}</div></Panel><Panel title="Connect a Linux device" subtitle="For systemd-based devices">
+    <ol className="steps">
+      <li><span>1</span><div><strong>Check the gateway</strong><p><code>{endpoint}</code></p>
+        {local && <p>Localhost cannot reach another machine. For a physical board, stop the lab and configure SOULROOM_DEVICE_PUBLIC_HOST in the full stack. <a href="https://github.com/prashantdivate/soul-room-edge-platform#connect-your-first-device">Setup guide</a></p>}
+      </div></li>
+      <li><span>2</span><div><strong>Build on your workstation</strong>
+        <p>Run <code>uname -m</code> on the device. Select its result and run this command from the repository root.</p>
+        <select aria-label="Device architecture" value={target} onChange={e => setTarget(e.target.value)}>
+          <option value="arm64">aarch64 / arm64</option><option value="amd64">x86_64</option><option value="armv7">armv7l / armv7</option>
+        </select>
+        <pre>docker build --target {bundle} --output type=local,dest=agent/dist/{bundle} agent</pre>
+        <p>Copy the contents of <code>agent/dist/{bundle}</code> and the CA to one folder on the board.</p>
+        <a className="button infoButton" href="/api/v1/dev-ca" download><Download size={16} /> Download CA</a>
+      </div></li>
+      <li><span>3</span><div><strong>Enroll from that folder on the board</strong>
+        {local || !/^https:\/\/[a-zA-Z0-9.-]+:8443$/.test(endpoint) ? <p>Configure a reachable gateway before installing on another machine.</p> : <>
+          <p>Generate a token. Run the first line in Bash, paste the token when prompted, then run the installer.</p>
+          <pre>read -rs -p "Token: " TOKEN</pre>
+          <pre>sudo sh install.sh --endpoint {endpoint} --ca ./soul-room-dev-ca.pem --token "$TOKEN" --name "$(hostname)"</pre>
+          <pre>unset TOKEN</pre>
+        </>}
+        <button className="button infoButton" onClick={() => onNavigate("devices")}>Check device status</button>
+      </div></li>
+    </ol>
+  </Panel><Panel title="Recent tokens" subtitle="Token values are not stored after creation"><SimpleTable headers={["ID", "Profile", "Usage", "Expires", "Created"]} rows={data.enrollmentTokens.map((token) => [shortId(token.id), token.profile_id || "Default", `${token.used_count} / ${token.max_devices}`, formatDate(token.expires_at), formatDate(token.created_at)])} empty="No enrollment tokens have been created." /></Panel></section>;
 }
 
 function Audit({ data, search }: { data: FleetData; search: string }) {
